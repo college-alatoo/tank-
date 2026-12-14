@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Интерактивная доска • ДПМ • Занятие № 16: Борьба с танками и ББМ</title>
+<style>
+  :root {
+    --navy: #0f172a;
+    --navy-2: #1e293b;
+    --navy-3: #334155;
+    --olive: #3d5236;
+    --olive-light: #5a7350;
+    --accent: #ef4444;
+    --accent-dark: #b91c1c;
+    --amber: #f59e0b;
+    --green: #10b981;
+    --blue: #3b82f6;
+    --bg: #0b1120;
+    --panel: #131c31;
+    --card: #1a2540;
+    --border: #2a3a5c;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    user-select: none;
+  }
+
+  /* HEADER */
+  .topbar {
+    background: linear-gradient(90deg, #0f172a 0%, #1b2a41 65%, #233322 100%);
+    border-bottom: 3px solid var(--olive-light);
+    padding: 10px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.45);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-badge {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 800;
+    font-size: 13px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .brand-title h1 {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    color: #fff;
+  }
+  .brand-title p {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* TEACHER CONTROLS (Timer + Draw + Fullscreen) */
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .timer-box {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 8px;
+  }
+  .timer-display {
+    font-family: "Courier New", monospace;
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--amber);
+    min-width: 58px;
+    text-align: center;
+  }
+  .timer-display.urgent { color: var(--accent); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+  .btn {
+    border: none;
+    border-radius: 7px;
+    padding: 7px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #fff;
+    background: var(--navy-3);
+  }
+  .btn:hover { filter: brightness(1.15); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn-sm { padding: 4px 8px; font-size: 11.5px; }
+  .btn-primary { background: var(--blue); }
+  .btn-green { background: var(--green); color: #052e16; }
+  .btn-red { background: var(--accent); }
+  .btn-amber { background: var(--amber); color: #1c1917; }
+  .btn-olive { background: var(--olive); border: 1px solid var(--olive-light); }
+  .btn-active { box-shadow: 0 0 0 2px #fff, 0 0 12px rgba(245,158,11,0.7); }
+
+  /* SCOREBOARD BAR */
+  .scorebar {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    background: var(--card);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 8px 15px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .tab-btn:hover { color: #fff; border-color: var(--blue); }
+  .tab-btn.active {
+    background: linear-gradient(135deg, var(--olive), #2a4025);
+    color: #fff;
+    border-color: var(--green);
+    box-shadow: 0 2px 10px rgba(16,185,129,0.25);
+  }
+
+  .teams {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .team-chip {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 10px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+  }
+  .team-name { font-weight: 700; color: #e2e8f0; }
+  .team-score {
+    background: var(--navy);
+    color: var(--amber);
+    font-weight: 800;
+    font-size: 14px;
+    padding: 2px 8px;
+    border-radius: 5px;
+    min-width: 28px;
+    text-align: center;
+  }
+  .score-btn {
+    background: var(--navy-3);
+    color: #fff;
+    border: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    font-weight: 800;
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1;
+  }
+  .score-btn:hover { background: var(--blue); }
+
+  /* MAIN STAGE */
+  .stage {
+    max-width: 1420px;
+    margin: 0 auto;
+    padding: 18px 20px 40px;
+    position: relative;
+  }
+  .module { display: none; animation: fadeIn 0.25s ease; }
+  .module.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .module-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .module-header h2 { font-size: 20px; font-weight: 800; color: #fff; }
+  .module-header p { font-size: 13.5px; color: var(--muted); margin-top: 3px; }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .panel-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+  }
+
+  /* MODULE 1: TANK X-RAY */
+  .tank-svg-wrap {
+    background: radial-gradient(circle at 50% 45%, #1d2d44 0%, #0d1526 100%);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    position: relative;
+  }
+  .hotspot { cursor: pointer; transition: transform 0.15s; }
+  .hotspot:hover circle.outer { stroke-width: 4; filter: brightness(1.3); }
+  .hotspot.selected circle.outer { stroke: #ffffff; stroke-width: 4; }
+  .info-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .badge-high { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid var(--accent); }
+  .badge-med { background: rgba(245,158,11,0.2); color: #fcd34d; border: 1px solid var(--amber); }
+  .badge-low { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid var(--green); }
+  .kv-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(148,163,184,0.14);
+    font-size: 13.5px;
+    gap: 10px;
+  }
+  .kv-row span:first-child { color: var(--muted); }
+  .kv-row span:last-child { font-weight: 700; text-align: right; color: #fff; }
+  .challenge-banner {
+    background: linear-gradient(90deg, rgba(245,158,11,0.16), rgba(239,68,68,0.16));
+    border: 1px solid var(--amber);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .challenge-banner.show { display: flex; }
+
+  /* MODULE 2: ARSENAL MATCHER */
+  .scenario-card {
+    background: linear-gradient(135deg, #17253e 0%, #111c30 100%);
+    border: 2px solid var(--blue);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .scenario-meta {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .meta-pill {
+    background: rgba(59,130,246,0.2);
+    border: 1px solid rgba(59,130,246,0.5);
+    color: #93c5fd;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .weapons-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+  }
+  .weapon-card {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 11px;
+    padding: 13px;
+    cursor: pointer;
+    transition: all 0.16s;
+  }
+  .weapon-card:hover { border-color: var(--amber); transform: translateY(-2px); }
+  .weapon-card.correct { border-color: var(--green); background: rgba(16,185,129,0.15); }
+  .weapon-card.wrong { border-color: var(--accent); background: rgba(239,68,68,0.15); }
+  .weapon-card h4 { font-size: 14.5px; color: #fff; margin-bottom: 5px; }
+  .weapon-card .w-stats { font-size: 12px; color: var(--amber); font-weight: 700; margin-bottom: 5px; }
+  .weapon-card p { font-size: 12px; color: var(--muted); line-height: 1.4; }
+  .feedback-box {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    display: none;
+  }
+  .feedback-box.ok { display: block; background: rgba(16,185,129,0.14); border: 1px solid var(--green); color: #d1fae5; }
+  .feedback-box.err { display: block; background: rgba(239,68,68,0.14); border: 1px solid var(--accent); color: #fee2e2; }
+
+  /* MODULE 3: MOUNTAIN AMBUSH BUILDER */
+  .palette {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .unit-item {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.15s;
+  }
+  .unit-item:hover { border-color: var(--blue); }
+  .unit-item.active-tool { border-color: var(--amber); background: rgba(245,158,11,0.16); box-shadow: 0 0 0 2px rgba(245,158,11,0.35); }
+  .unit-item.placed { opacity: 0.55; border-style: dashed; }
+  .unit-icon {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 800; flex-shrink: 0;
+  }
+  .unit-info h4 { font-size: 13px; color: #fff; }
+  .unit-info p { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+  .map-wrap {
+    background: #141e18;
+    border: 2px solid var(--olive-light);
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+  }
+  .slot-node { cursor: pointer; }
+  .slot-node:hover rect, .slot-node:hover circle { filter: brightness(1.25); }
+
+  .sim-report {
+    margin-top: 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    display: none;
+  }
+  .sim-report.show { display: block; }
+  .sim-line {
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(148,163,184,0.12);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  /* MODULE 4: BLITZ QUIZ */
+  .quiz-wrap { max-width: 880px; margin: 0 auto; }
+  .quiz-progress {
+    height: 8px;
+    background: var(--navy-2);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .quiz-progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blue), var(--green));
+    width: 0%;
+    transition: width 0.3s;
+  }
+  .quiz-q {
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.4;
+    margin-bottom: 16px;
+    color: #fff;
+  }
+  .quiz-opts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 700px) { .quiz-opts { grid-template-columns: 1fr; } }
+  .quiz-opt {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.15s;
+    line-height: 1.35;
+  }
+  .quiz-opt:hover:not(:disabled) { border-color: var(--amber); background: #223052; }
+  .quiz-opt.is-correct { border-color: var(--green); background: rgba(16,185,129,0.22); }
+  .quiz-opt.is-wrong { border-color: var(--accent); background: rgba(239,68,68,0.22); }
+
+  /* DRAWING OVERLAY */
+  #drawCanvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    z-index: 40;
+    pointer-events: none;
+  }
+  #drawCanvas.drawing-active {
+    pointer-events: auto;
+    cursor: crosshair;
+  }
+  .draw-toolbar {
+    position: fixed;
+    bottom: 18px;
+    right: 20px;
+    z-index: 60;
+    background: rgba(15,23,42,0.95);
+    border: 2px solid var(--amber);
+    border-radius: 12px;
+    padding: 8px 12px;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+  }
+  .draw-toolbar.show { display: flex; }
+  .color-dot {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+  }
+  .color-dot.active { border-color: #fff; transform: scale(1.18); }
+
+  .footer-note {
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--muted);
+    padding: 12px;
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+  }
+</style>
+</head>
+<body>
+
+<canvas id="drawCanvas"></canvas>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-badge">ДПМ • Тема № 16</div>
+    <div class="brand-title">
+      <h1>ИНТЕРАКТИВНАЯ ДОСКА: БОРЬБА С ТАНКАМИ И ББМ ПРОТИВНИКА</h1>
+      <p>СПО МУА • IT&amp;Business колледж «Ала-Тоо» • Преподаватель: Джапаров Мурат Тилекович</p>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="timer-box" title="Таймер практикума (12 минут по плану занятия)">
+      <span style="font-size:12px;color:#94a3b8;font-weight:700;">ТАЙМЕР:</span>
+      <span id="timerDisplay" class="timer-display">12:00</span>
+      <button class="btn btn-sm btn-green" id="btnTimerToggle" onclick="toggleTimer()">▶</button>
+      <button class="btn btn-sm" onclick="adjustTimer(60)">+1м</button>
+      <button class="btn btn-sm" onclick="resetTimer()">↺</button>
+    </div>
+    <button class="btn btn-amber" id="btnDraw" onclick="toggleDraw()">✏ Маркер</button>
+    <button class="btn btn-olive" onclick="toggleFullscreen()">⛶ Во весь экран</button>
+  </div>
+</header>
+
+<!-- NAVIGATION & TEAM SCOREBOARD -->
+<div class="scorebar">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab(1, this)">1. Рентген танка</button>
+    <button class="tab-btn" onclick="switchTab(2, this)">2. Тактический арсенал</button>
+    <button class="tab-btn" onclick="switchTab(3, this)">3. Засада в горах КР</button>
+    <button class="tab-btn" onclick="switchTab(4, this)">4. Блиц-контроль</button>
+  </div>
+  <div class="teams">
+    <div class="team-chip">
+      <span class="team-name">1-е отд.</span>
+      <button class="score-btn" onclick="changeScore(1,-1)">−</button>
+      <span class="team-score" id="score1">0</span>
+      <button class="score-btn" onclick="changeScore(1,1)">+</button>
+    </div>
+    <div class="team-chip">
+      <span class="team-name">2-е отд.</span>
+      <button class="score-btn" onclick="changeScore(2,-1)">−</button>
+      <span class="team-score" id="score2">0</span>
+      <button class="score-btn" onclick="changeScore(2,1)">+</button>
+    </div>
+    <div class="team-chip">
+      <span class="team-name">3-е отд.</span>
+      <button class="score-btn" onclick="changeScore(3,-1)">−</button>
+      <span class="team-score" id="score3">0</span>
+      <button class="score-btn" onclick="changeScore(3,1)">+</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN WORKSPACE -->
+<main class="stage">
+
+  <!-- ==================== MODULE 1: TANK X-RAY ==================== -->
+  <section id="mod1" class="module active">
+    <div class="module-header">
+      <div>
+        <h2>Модуль 1. «Рентген танка: уязвимые зоны ОБТ»</h2>
+        <p>Нажимайте на интерактивные маркеры на схеме танка для изучения бронезащиты или включите режим проверки знаний.</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-primary" id="btnExploreMode" onclick="setTankMode('explore')">🔍 Режим изучения</button>
+        <button class="btn btn-red" id="btnChallengeMode" onclick="setTankMode('challenge')">🎯 Режим проверки (найди зону)</button>
+      </div>
+    </div>
+
+    <div id="tankChallengeBanner" class="challenge-banner">
+      <div>
+        <div style="font-size:12px;color:#fcd34d;font-weight:800;text-transform:uppercase;">Боевая вводная:</div>
+        <div id="tankChallengeText" style="font-size:15.5px;font-weight:800;color:#fff;margin-top:3px;"></div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:12px;color:#cbd5e1;">Верно: <b id="tankChallScore" style="color:#10b981;">0</b> / <span id="tankChallTotal">5</span></div>
+        <div id="tankChallMsg" style="font-size:12.5px;font-weight:700;margin-top:3px;"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel-card">
+        <div class="tank-svg-wrap">
+          <svg viewBox="0 0 820 420" width="100%" style="display:block;">
+            <!-- Subtle tactical grid -->
+            <defs>
+              <pattern id="tgrid" width="40" height="40" patternUnits="userSpaceOnUse">
+                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e3a5f" stroke-width="0.6" opacity="0.45"/>
+              </pattern>
+            </defs>
+            <rect width="820" height="420" fill="url(#tgrid)"/>
+            <!-- Ground -->
+            <line x1="25" y1="335" x2="795" y2="335" stroke="#64748b" stroke-width="2" stroke-dasharray="8 6"/>
+            <text x="40" y="362" fill="#94a3b8" font-size="12" font-weight="700">КОРМА (ТЫЛ)</text>
+            <text x="655" y="362" fill="#94a3b8" font-size="12" font-weight="700">ЛОБ (НАПРАВЛЕНИЕ АТАКИ →)</text>
+
+            <!-- Dead zone -->
+            <polygon points="575,260 760,335 575,335" fill="#ef4444" fill-opacity="0.16" stroke="#ef4444" stroke-dasharray="5 4" stroke-width="1.5"/>
+            <text x="645" y="318" fill="#fca5a5" font-size="12" font-weight="700" text-anchor="middle">Мёртвая зона</text>
+
+            <!-- Tracks & Wheels -->
+            <rect x="135" y="275" width="415" height="58" rx="26" fill="#334155" stroke="#94a3b8" stroke-width="2.5"/>
+            <g fill="#64748b" stroke="#0f172a" stroke-width="2.5">
+              <circle cx="172" cy="304" r="22"/><circle cx="240" cy="304" r="22"/>
+              <circle cx="308" cy="304" r="22"/><circle cx="376" cy="304" r="22"/>
+              <circle cx="444" cy="304" r="22"/><circle cx="512" cy="304" r="22"/>
+            </g>
+            <g fill="#1e293b">
+              <circle cx="172" cy="304" r="8"/><circle cx="240" cy="304" r="8"/>
+              <circle cx="308" cy="304" r="8"/><circle cx="376" cy="304" r="8"/>
+              <circle cx="444" cy="304" r="8"/><circle cx="512" cy="304" r="8"/>
+            </g>
+
+            <!-- Hull -->
+            <polygon points="115,275 135,205 545,205 580,260 548,280 125,280" fill="#3d5236" stroke="#a3b18a" stroke-width="2.5"/>
+            <!-- Side armor highlight -->
+            <rect x="165" y="216" width="245" height="50" rx="4" fill="#f59e0b" fill-opacity="0.22" stroke="#f59e0b" stroke-dasharray="5 4" stroke-width="1.5"/>
+            <!-- MTO Rear Deck -->
+            <rect x="130" y="192" width="135" height="15" rx="3" fill="#ef4444" fill-opacity="0.8" stroke="#fecaca" stroke-width="1.2"/>
+            <text x="197" y="184" fill="#fca5a5" font-size="11" font-weight="700" text-anchor="middle">МТО / Двигатель</text>
+
+            <!-- Turret -->
+            <polygon points="278,205 305,126 465,126 510,180 495,205" fill="#526b49" stroke="#cbd5e1" stroke-width="2.5"/>
+            <!-- Roof highlight -->
+            <line x1="305" y1="124" x2="465" y2="124" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
+            <!-- Turret ring -->
+            <line x1="280" y1="205" x2="495" y2="205" stroke="#f59e0b" stroke-width="4"/>
+
+            <!-- Sights & Optics -->
+            <rect x="405" y="102" width="40" height="24" rx="4" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2"/>
+            <!-- Barrel -->
+            <rect x="502" y="155" width="250" height="18" rx="3" fill="#475569" stroke="#cbd5e1" stroke-width="1.8"/>
+            <rect x="588" y="150" width="52" height="28" rx="4" fill="#64748b" stroke="#cbd5e1" stroke-width="1.5"/>
+
+            <!-- Reinforced Front Armor Highlight -->
+            <line x1="465" y1="126" x2="510" y2="180" stroke="#10b981" stroke-width="6" stroke-linecap="round"/>
+            <line x1="545" y1="205" x2="580" y2="260" stroke="#10b981" stroke-width="6" stroke-linecap="round"/>
+
+            <!-- INTERACTIVE HOTSPOTS -->
+            <!-- 1. Roof -->
+            <g class="hotspot" id="hs-roof" onclick="selectTankZone('roof')">
+              <circle class="outer" cx="360" cy="124" r="19" fill="#ef4444" fill-opacity="0.3" stroke="#ef4444" stroke-width="2.5"/>
+              <circle cx="360" cy="124" r="10" fill="#ef4444"/>
+              <text x="360" y="128" fill="#fff" font-size="12" font-weight="800" text-anchor="middle">1</text>
+            </g>
+            <!-- 2. Optics -->
+            <g class="hotspot" id="hs-optics" onclick="selectTankZone('optics')">
+              <circle class="outer" cx="425" cy="108" r="19" fill="#3b82f6" fill-opacity="0.3" stroke="#38bdf8" stroke-width="2.5"/>
+              <circle cx="425" cy="108" r="10" fill="#0284c7"/>
+              <text x="425" y="112" fill="#fff" font-size="12" font-weight="800" text-anchor="middle">2</text>
+            </g>
+            <!-- 3. MTO / Rear -->
+            <g class="hotspot" id="hs-mto" onclick="selectTankZone('mto')">
+              <circle class="outer" cx="185" cy="204" r="19" fill="#ef4444" fill-opacity="0.3" stroke="#ef4444" stroke-width="2.5"/>
+              <circle cx="185" cy="204" r="10" fill="#ef4444"/>
+              <text x="185" y="208" fill="#fff" font-size="12" font-weight="800" text-anchor="middle">3</text>
+            </g>
+            <!-- 4. Side & Ring -->
+            <g class="hotspot" id="hs-side" onclick="selectTankZone('side')">
+              <circle class="outer" cx="350" cy="232" r="19" fill="#f59e0b" fill-opacity="0.3" stroke="#f59e0b" stroke-width="2.5"/>
+              <circle cx="350" cy="232" r="10" fill="#d97706"/>
+              <text x="350" y="236" fill="#fff" font-size="12" font-weight="800" text-anchor="middle">4</text>
+            </g>
+            <!-- 5. Tracks -->
+            <g class="hotspot" id="hs-tracks" onclick="selectTankZone('tracks')">
+              <circle class="outer" cx="444" cy="304" r="19" fill="#f59e0b" fill-opacity="0.3" stroke="#f59e0b" stroke-width="2.5"/>
+              <circle cx="444" cy="304" r="10" fill="#d97706"/>
+              <text x="444" y="308" fill="#fff" font-size="12" font-weight="800" text-anchor="middle">5</text>
+            </g>
+            <!-- 6. Front Armor -->
+            <g class="hotspot" id="hs-front" onclick="selectTankZone('front')">
+              <circle class="outer" cx="558" cy="232" r="19" fill="#10b981" fill-opacity="0.3" stroke="#10b981" stroke-width="2.5"/>
+              <circle cx="558" cy="232" r="10" fill="#059669"/>
+              <text x="558" y="236" fill="#fff" font-size="12" font-weight="800" text-anchor="middle">6</text>
+            </g>
+          </svg>
+        </div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#cbd5e1;">
+          <span>🔴 Красный — критическая уязвимость</span>
+          <span>🟠 Оранжевый — высокая уязвимость</span>
+          <span>🔵 Синий — «ослепление» экипажа</span>
+          <span>🟢 Зелёный — макс. защита (не бить из РПГ!)</span>
+        </div>
+      </div>
+
+      <!-- Tank Zone Details Panel -->
+      <div class="panel-card" id="tankInfoCard">
+        <span id="tzBadge" class="info-badge badge-high">Критическая уязвимость</span>
+        <h3 id="tzTitle" style="font-size:19px;margin-bottom:8px;color:#fff;">1. Крыша башни и корпуса</h3>
+        <p id="tzDesc" style="font-size:13.5px;color:#cbd5e1;line-height:1.55;margin-bottom:14px;"></p>
+        <div class="kv-row"><span>Эквивалент брони:</span><span id="tzArmor"></span></div>
+        <div class="kv-row"><span>Оптимальное оружие:</span><span id="tzWeapon"></span></div>
+        <div class="kv-row"><span>Тактический эффект:</span><span id="tzEffect"></span></div>
+        <div class="kv-row"><span>Применение в горах КР:</span><span id="tzKR"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MODULE 2: ARSENAL MATCHER ==================== -->
+  <section id="mod2" class="module">
+    <div class="module-header">
+      <div>
+        <h2>Модуль 2. «Тактический арсенал: подбор ПТ-средства под боевую задачу»</h2>
+        <p>Оцените дистанцию, тип цели и обстановку — выберите наиболее эффективное противотанковое средство.</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:14px;font-weight:700;color:#cbd5e1;">Задача <b id="m2Step" style="color:#f59e0b;">1</b> из 5  |  Решено верно: <b id="m2Score" style="color:#10b981;">0</b></span>
+        <button class="btn btn-primary" onclick="nextM2Scenario()">Следующая задача →</button>
+        <button class="btn" onclick="resetM2()">↺ Сначала</button>
+      </div>
+    </div>
+
+    <div class="scenario-card">
+      <div class="scenario-meta" id="m2Pills"></div>
+      <h3 id="m2Title" style="font-size:19px;color:#fff;margin-bottom:6px;"></h3>
+      <p id="m2Desc" style="font-size:14.5px;color:#e2e8f0;line-height:1.5;"></p>
+    </div>
+
+    <div class="weapons-grid" id="m2Weapons"></div>
+    <div id="m2Feedback" class="feedback-box"></div>
+  </section>
+
+  <!-- ==================== MODULE 3: MOUNTAIN AMBUSH BUILDER ==================== -->
+  <section id="mod3" class="module">
+    <div class="module-header">
+      <div>
+        <h2>Модуль 3. «Конструктор противотанковой засады в горном ущелье КР»</h2>
+        <p>Выберите элемент обороны слева и кликните по подходящей тактической точке (А–Е) на карте ущелья, затем проверьте свой план!</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-green" onclick="evaluateAmbush()">▶ ПРОВЕРИТЬ ОБОРОНУ</button>
+        <button class="btn btn-amber" onclick="showIdealAmbush()">★ Эталонная схема</button>
+        <button class="btn btn-red" onclick="resetAmbush()">↺ Очистить карту</button>
+      </div>
+    </div>
+
+    <div class="grid-2" style="grid-template-columns: 0.9fr 1.85fr;">
+      <!-- Left Palette -->
+      <div class="panel-card">
+        <h3 style="font-size:15px;margin-bottom:10px;color:#fff;">Силы и средства отделения (выберите и поставьте на карту):</h3>
+        <div class="palette" id="ambushPalette"></div>
+        <div style="margin-top:12px;padding:10px;background:rgba(16,185,129,0.1);border:1px solid #059669;border-radius:8px;font-size:12px;color:#a7f3d0;line-height:1.45;">
+          <b>Напоминание (тактика в горах КР):</b> заприте колонну в узком месте (головная + замыкающая машины), закройте дорогу заграждениями, отсеките пехоту и поставьте ПТРК на дальний прострел!
+        </div>
+      </div>
+
+      <!-- Right Tactical Map -->
+      <div class="panel-card">
+        <div class="map-wrap">
+          <svg viewBox="0 0 860 440" width="100%" style="display:block;" id="ambushSvg">
+            <!-- Mountain slopes top and bottom -->
+            <rect width="860" height="440" fill="#1d2b1f"/>
+            <!-- Top ridge contours -->
+            <path d="M0,0 L860,0 L860,150 Q640,125 440,155 Q240,180 0,130 Z" fill="#2d3b2c" stroke="#4a5d47" stroke-width="2"/>
+            <path d="M0,0 L860,0 L860,85 Q600,65 400,95 Q190,115 0,70 Z" fill="#3a4a38" stroke="#5b6e58" stroke-width="1.5"/>
+            <text x="35" y="34" fill="#cbd5e1" font-size="13" font-weight="800">СЕВЕРНЫЙ СКЛОН (+120 м, господствующая высота)</text>
+
+            <!-- Bottom ridge / cliff -->
+            <path d="M0,440 L860,440 L860,300 Q620,285 430,315 Q220,335 0,295 Z" fill="#263326" stroke="#4a5d47" stroke-width="2"/>
+            <path d="M0,440 L860,440 L860,365 Q580,350 380,380 Q180,395 0,360 Z" fill="#344432" stroke="#5b6e58" stroke-width="1.5"/>
+            <text x="35" y="422" fill="#cbd5e1" font-size="13" font-weight="800">ЮЖНЫЙ СКЛОН (+85 м, скальный выступ и укрытия)</text>
+
+            <!-- Mountain Gorge Road (Winding) -->
+            <path d="M -10,215 Q 200,248 430,225 Q 650,202 870,225" fill="none" stroke="#475569" stroke-width="58"/>
+            <path d="M -10,215 Q 200,248 430,225 Q 650,202 870,225" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="12 10" opacity="0.6"/>
+
+            <!-- Enemy Direction Arrow -->
+            <path d="M 35,215 L 115,224" stroke="#ef4444" stroke-width="5" marker-end="url(#arrowRed)"/>
+            <defs>
+              <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L9,3 z" fill="#ef4444"/>
+              </marker>
+            </defs>
+            <text x="20" y="182" fill="#fca5a5" font-size="12" font-weight="800">КОЛОННА ПРОТИВНИКА →</text>
+
+            <!-- Enemy Tank Column (3 vehicles in gorge) -->
+            <!-- Tank 3 (Rear) -->
+            <g transform="translate(135,210)">
+              <rect x="0" y="0" width="58" height="28" rx="4" fill="#7f1d1d" stroke="#fca5a5" stroke-width="2"/>
+              <rect x="16" y="5" width="22" height="18" rx="4" fill="#991b1b" stroke="#fca5a5" stroke-width="1.5"/>
+              <line x1="38" y1="14" x2="66" y2="14" stroke="#fca5a5" stroke-width="3"/>
+              <text x="29" y="-6" fill="#fecaca" font-size="10.5" font-weight="700" text-anchor="middle">Замык. ББМ</text>
+            </g>
+            <!-- Tank 2 (Middle + infantry) -->
+            <g transform="translate(275,216)">
+              <rect x="0" y="0" width="60" height="28" rx="4" fill="#7f1d1d" stroke="#fca5a5" stroke-width="2"/>
+              <rect x="17" y="5" width="22" height="18" rx="4" fill="#991b1b" stroke="#fca5a5" stroke-width="1.5"/>
+              <line x1="39" y1="14" x2="68" y2="14" stroke="#fca5a5" stroke-width="3"/>
+              <text x="30" y="-6" fill="#fecaca" font-size="10.5" font-weight="700" text-anchor="middle">Танк + пехота</text>
+            </g>
+            <!-- Tank 1 (Lead) -->
+            <g transform="translate(420,210)">
+              <rect x="0" y="0" width="60" height="28" rx="4" fill="#7f1d1d" stroke="#fca5a5" stroke-width="2"/>
+              <rect x="17" y="5" width="22" height="18" rx="4" fill="#991b1b" stroke="#fca5a5" stroke-width="1.5"/>
+              <line x1="39" y1="14" x2="68" y2="14" stroke="#fca5a5" stroke-width="3"/>
+              <text x="30" y="-6" fill="#fecaca" font-size="10.5" font-weight="700" text-anchor="middle">Головной ОБТ</text>
+            </g>
+
+            <!-- Fire lines layer (drawn on evaluation) -->
+            <g id="simLines"></g>
+
+            <!-- 6 INTERACTIVE TACTICAL SLOTS -->
+            <!-- Slot A: Road bottleneck in front of Lead Tank (Mines TM-62M) -->
+            <g class="slot-node" id="slot-A" onclick="clickSlot('A')">
+              <rect x="530" y="188" width="94" height="58" rx="10" fill="rgba(15,23,42,0.85)" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6 4"/>
+              <text x="577" y="211" fill="#fcd34d" font-size="13" font-weight="800" text-anchor="middle">ТОЧКА А</text>
+              <text id="slotLabel-A" x="577" y="232" fill="#94a3b8" font-size="10.5" text-anchor="middle">Дорога (перед 1-м)</text>
+            </g>
+
+            <!-- Slot B: Narrow Gorge Exit (Hedgehogs / Rockfall) -->
+            <g class="slot-node" id="slot-B" onclick="clickSlot('B')">
+              <rect x="655" y="188" width="94" height="58" rx="10" fill="rgba(15,23,42,0.85)" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6 4"/>
+              <text x="702" y="211" fill="#fcd34d" font-size="13" font-weight="800" text-anchor="middle">ТОЧКА Б</text>
+              <text id="slotLabel-B" x="702" y="232" fill="#94a3b8" font-size="10.5" text-anchor="middle">Узкий выход</text>
+            </g>
+
+            <!-- Slot C: North Slope near Lead Tank (RPG-7 #1) -->
+            <g class="slot-node" id="slot-C" onclick="clickSlot('C')">
+              <rect x="405" y="72" width="110" height="58" rx="10" fill="rgba(15,23,42,0.85)" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6 4"/>
+              <text x="460" y="95" fill="#7dd3fc" font-size="13" font-weight="800" text-anchor="middle">ТОЧКА В</text>
+              <text id="slotLabel-C" x="460" y="116" fill="#94a3b8" font-size="10.5" text-anchor="middle">Склон (200м, голова)</text>
+            </g>
+
+            <!-- Slot D: South Slope near Rear Vehicle (RPG-7 #2) -->
+            <g class="slot-node" id="slot-D" onclick="clickSlot('D')">
+              <rect x="120" y="318" width="112" height="58" rx="10" fill="rgba(15,23,42,0.85)" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6 4"/>
+              <text x="176" y="341" fill="#7dd3fc" font-size="13" font-weight="800" text-anchor="middle">ТОЧКА Г</text>
+              <text id="slotLabel-D" x="176" y="362" fill="#94a3b8" font-size="10.5" text-anchor="middle">Склон (180м, хвост)</text>
+            </g>
+
+            <!-- Slot E: South Slope Center (PKM Machine Gunner) -->
+            <g class="slot-node" id="slot-E" onclick="clickSlot('E')">
+              <rect x="295" y="325" width="112" height="58" rx="10" fill="rgba(15,23,42,0.85)" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6 4"/>
+              <text x="351" y="348" fill="#7dd3fc" font-size="13" font-weight="800" text-anchor="middle">ТОЧКА Д</text>
+              <text id="slotLabel-E" x="351" y="369" fill="#94a3b8" font-size="10.5" text-anchor="middle">Фланг центра</text>
+            </g>
+
+            <!-- Slot F: Far Commanding Height (ATGM Fagot/Konkurs) -->
+            <g class="slot-node" id="slot-F" onclick="clickSlot('F')">
+              <rect x="705" y="52" width="128" height="62" rx="10" fill="rgba(15,23,42,0.85)" stroke="#10b981" stroke-width="2.5" stroke-dasharray="6 4"/>
+              <text x="769" y="76" fill="#6ee7b7" font-size="13" font-weight="800" text-anchor="middle">ТОЧКА Е</text>
+              <text id="slotLabel-F" x="769" y="98" fill="#94a3b8" font-size="10.5" text-anchor="middle">Высота (обзор 2,5 км)</text>
+            </g>
+          </svg>
+        </div>
+
+        <div id="simReport" class="sim-report"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MODULE 4: BLITZ QUIZ ==================== -->
+  <section id="mod4" class="module">
+    <div class="module-header">
+      <div>
+        <h2>Модуль 4. «Тактический блиц-контроль»</h2>
+        <p>Командная проверка усвоения темы № 16 (6 вопросов с мгновенным разбором и оценкой).</p>
+      </div>
+      <button class="btn btn-amber" onclick="resetQuiz()">↺ Начать блиц заново</button>
+    </div>
+
+    <div class="panel-card quiz-wrap">
+      <div class="quiz-progress"><div id="quizBar" class="quiz-progress-bar"></div></div>
+      <div id="quizBody"></div>
+    </div>
+  </section>
+
+</main>
+
+<!-- DRAWING MARKER TOOLBAR -->
+<div id="drawToolbar" class="draw-toolbar">
+  <span style="font-size:12px;font-weight:800;color:#fcd34d;">МАРКЕР:</span>
+  <div class="color-dot active" style="background:#ef4444;" onclick="setDrawColor('#ef4444', this)"></div>
+  <div class="color-dot" style="background:#f59e0b;" onclick="setDrawColor('#f59e0b', this)"></div>
+  <div class="color-dot" style="background:#10b981;" onclick="setDrawColor('#10b981', this)"></div>
+  <div class="color-dot" style="background:#38bdf8;" onclick="setDrawColor('#38bdf8', this)"></div>
+  <button class="btn btn-sm btn-red" onclick="clearCanvas()">Очистить</button>
+  <button class="btn btn-sm" onclick="toggleDraw()">Готово ✕</button>
+</div>
+
+<footer class="footer-note">
+  СПО МУА • IT&amp;Business колледж «Ала-Тоо» • Допризывная подготовка молодежи (ДПМ) • Тема № 16 «Борьба с танками и бронированными объектами противника» • Закон КР № 43, ПП КР № 87
+</footer>
+
+<script>
+// ======================== GLOBAL NAVIGATION & SCOREBOARD ========================
+function switchTab(num, btn) {
+  document.querySelectorAll('.module').forEach(m => m.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('mod' + num).classList.add('active');
+  btn.classList.add('active');
+}
+
+const scores = { 1: 0, 2: 0, 3: 0 };
+function changeScore(team, delta) {
+  scores[team] = Math.max(0, scores[team] + delta);
+  document.getElementById('score' + team).textContent = scores[team];
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+
+// ======================== TIMER (12:00) ========================
+let timeLeft = 12 * 60;
+let timerInterval = null;
+function renderTimer() {
+  const m = Math.floor(timeLeft / 60);
+  const s = timeLeft % 60;
+  const el = document.getElementById('timerDisplay');
+  el.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  el.classList.toggle('urgent', timeLeft <= 60 && timeLeft > 0);
+}
+function toggleTimer() {
+  const btn = document.getElementById('btnTimerToggle');
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    btn.textContent = '▶';
+  } else {
+    timerInterval = setInterval(() => {
+      if (timeLeft > 0) { timeLeft--; renderTimer(); }
+      else { clearInterval(timerInterval); timerInterval = null; btn.textContent = '▶'; }
+    }, 1000);
+    btn.textContent = '⏸';
+  }
+}
+function adjustTimer(sec) { timeLeft = Math.max(0, timeLeft + sec); renderTimer(); }
+function resetTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  document.getElementById('btnTimerToggle').textContent = '▶';
+  timeLeft = 12 * 60;
+  renderTimer();
+}
+
+// ======================== MODULE 1: TANK X-RAY ========================
+const tankZones = {
+  roof: {
+    badge: 'Критическая уязвимость', badgeClass: 'badge-high',
+    title: '1. Крыша башни и корпуса',
+    desc: 'Самая тонкая проекция танка. Не прикрыта основной многослойной бронёй. Поражение сверху часто приводит к детонации боекомплекта или выводу из строя всего экипажа.',
+    armor: '30–50 мм',
+    weapon: 'Ударные FPV-дроны, ПТРК (атака сверху), РПГ-7 / РКГ-3ЕМ с верхних позиций',
+    effect: 'Уничтожение экипажа, пожар или детонация боекомплекта',
+    kr: 'Идеальная цель при огне со склонов горных ущелий и верхних этажей зданий'
+  },
+  optics: {
+    badge: 'Тактическая уязвимость («ослепление»)', badgeClass: 'badge-med',
+    title: '2. Приборы наблюдения и прицелы (триплексы)',
+    desc: 'Оптические и тепловизионные приборы — «глаза» экипажа. Без них экипаж теряет ориентацию и не может вести прицельный огонь. Поражаются даже обычным стрелковым оружием!',
+    armor: 'Бронестекло (не защищено от бронебойных пуль)',
+    weapon: 'СВД, ПКМ, АК-74 (бронебойные пули), 30-мм пушка БМП, осколки артиллерии',
+    effect: '«Ослепление» танка, вынужденный отход или остановка',
+    kr: 'Обязательная задача стрелков и снайперов отделения при отражении атаки'
+  },
+  mto: {
+    badge: 'Критическая уязвимость', badgeClass: 'badge-high',
+    title: '3. Корма и моторно-трансмиссионное отделение (МТО)',
+    desc: 'В кормовой части расположены двигатель, радиаторы, трансмиссия и топливные баки. Через вентиляционные решётки крыши МТО легко проникают кумулятивная струя и зажигательная смесь.',
+    armor: '40–70 мм',
+    weapon: 'РПГ-7В, РПГ-26, РКГ-3ЕМ (после пропуска танка над окопом), FPV-дрон',
+    effect: 'Мгновенная остановка, пожар двигателя — танк превращается в неподвижную мишень',
+    kr: 'Главная цель после пропуска танка через окоп или при ударе с тыла в засаде'
+  },
+  side: {
+    badge: 'Высокая уязвимость', badgeClass: 'badge-med',
+    title: '4. Борт корпуса и погон башни',
+    desc: 'Бортовая броня в 6–9 раз тоньше лобовой. Попадание в стык башни и корпуса (погон) заклинивает поворотный механизм, а пробитие борта под углом ~90° поражает боеукладку.',
+    armor: '70–100 мм (экраны защищают частично)',
+    weapon: 'РПГ-7В (ПГ-7ВЛ/ВР), РПГ-26, СПГ-9М, противобортовые мины ТМ-83, ПТРК',
+    effect: 'Заклинивание башни, подрыв БК, выход из строя экипажа',
+    kr: 'Основной вектор флангового перекрёстного огня в «огневом мешке»'
+  },
+  tracks: {
+    badge: 'Высокая уязвимость (обездвиживание)', badgeClass: 'badge-med',
+    title: '5. Гусеницы и ходовая часть',
+    desc: 'Разрыв гусеничной ленты или разрушение ведущего/направляющего колеса немедленно обездвиживает танк. Неподвижный танк легко добивается артиллерией, дронами или РПГ.',
+    armor: 'Не бронирована (стальные траки и катки)',
+    weapon: 'Противотанковые мины ТМ-62М, РПГ-7, РПГ-18/26, артиллерия',
+    effect: 'Потеря хода, разворот танка бортом к обороняющимся',
+    kr: 'Остановка головной и замыкающей машин на горном серпантине запирает всю колонну'
+  },
+  front: {
+    badge: 'МАКСИМАЛЬНАЯ ЗАЩИТА (опасный сектор!)', badgeClass: 'badge-low',
+    title: '6. Лобовая броня корпуса и башни + ДЗ',
+    desc: 'Самая прочная часть ОБТ: многослойная комбинированная броня под рациональными углами наклона + блоки динамической защиты (ДЗ). Стрельба из РПГ в лоб неэффективна и смертельно опасна!',
+    armor: 'Эквивалент 600–900+ мм стали',
+    weapon: 'Только ПТРК с тандемной БЧ («Корнет», 1200 мм) или 125-мм подкалиберный снаряд',
+    effect: 'Высокий риск рикошета/непробития и мгновенного ответного огня танка',
+    kr: 'Правило гранатомётчика: пропусти танк или дождись поворота бортом!'
+  }
+};
+
+let tankMode = 'explore';
+const tankChallenges = [
+  { q: 'Куда должен целиться снайпер или пулемётчик (СВД/ПКМ), чтобы «ослепить» танк?', ans: 'optics' },
+  { q: 'Какую зону ОБТ КАТЕГОРИЧЕСКИ не рекомендуется обстреливать из обычного РПГ-7?', ans: 'front' },
+  { q: 'Куда выгоднее всего наносить удар FPV-дроном или огнём с господствующего горного склона?', ans: 'roof' },
+  { q: 'Куда бьёт гранатомётчик или боец с гранатой РКГ-3ЕМ, пропустив танк над своим окопом?', ans: 'mto' },
+  { q: 'Какая часть танка первой поражается при наезде на противотанковую мину ТМ-62М?', ans: 'tracks' }
+];
+let tcIdx = 0, tcScore = 0;
+
+function selectTankZone(key) {
+  document.querySelectorAll('.hotspot').forEach(h => h.classList.remove('selected'));
+  document.getElementById('hs-' + key).classList.add('selected');
+  const z = tankZones[key];
+
+  if (tankMode === 'challenge') {
+    const cur = tankChallenges[tcIdx];
+    const msgEl = document.getElementById('tankChallMsg');
+    if (key === cur.ans) {
+      tcScore++;
+      document.getElementById('tankChallScore').textContent = tcScore;
+      msgEl.style.color = '#10b981';
+      msgEl.textContent = '✅ ВЕРНО! Отличный выбор!';
+      renderZoneInfo(z);
+      setTimeout(() => {
+        tcIdx++;
+        if (tcIdx < tankChallenges.length) {
+          document.getElementById('tankChallengeText').textContent = `(${tcIdx + 1}/${tankChallenges.length}) ` + tankChallenges[tcIdx].q;
+          msgEl.textContent = '';
+        } else {
+          document.getElementById('tankChallengeText').textContent = `Челлендж завершён! Итог: ${tcScore} из ${tankChallenges.length} верно.`;
+          msgEl.textContent = 'Начислите баллы команде!';
+        }
+      }, 1100);
+    } else {
+      msgEl.style.color = '#fca5a5';
+      msgEl.textContent = '❌ Не совсем! Подумайте ещё и выберите другую зону.';
+    }
+    return;
+  }
+  renderZoneInfo(z);
+}
+
+function renderZoneInfo(z) {
+  const b = document.getElementById('tzBadge');
+  b.textContent = z.badge;
+  b.className = 'info-badge ' + z.badgeClass;
+  document.getElementById('tzTitle').textContent = z.title;
+  document.getElementById('tzDesc').textContent = z.desc;
+  document.getElementById('tzArmor').textContent = z.armor;
+  document.getElementById('tzWeapon').textContent = z.weapon;
+  document.getElementById('tzEffect').textContent = z.effect;
+  document.getElementById('tzKR').textContent = z.kr;
+}
+
+function setTankMode(mode) {
+  tankMode = mode;
+  const banner = document.getElementById('tankChallengeBanner');
+  document.getElementById('btnExploreMode').classList.toggle('btn-active', mode === 'explore');
+  document.getElementById('btnChallengeMode').classList.toggle('btn-active', mode === 'challenge');
+  if (mode === 'challenge') {
+    tcIdx = 0; tcScore = 0;
+    document.getElementById('tankChallScore').textContent = '0';
+    document.getElementById('tankChallTotal').textContent = tankChallenges.length;
+    document.getElementById('tankChallMsg').textContent = '';
+    document.getElementById('tankChallengeText').textContent = `(1/${tankChallenges.length}) ` + tankChallenges[0].q;
+    banner.classList.add('show');
+  } else {
+    banner.classList.remove('show');
+    selectTankZone('roof');
+  }
+}
+
+// ======================== MODULE 2: ARSENAL MATCHER ========================
+const m2WeaponsList = [
+  { id: 'rkg', name: 'РКГ-3ЕМ', stats: '15–20 м | до 220 мм', desc: 'Ручная кумулятивная граната с парашютом-стабилизатором.' },
+  { id: 'rpg7', name: 'РПГ-7В (ПГ-7ВР)', stats: '300–500 м | 600 мм за ДЗ', desc: 'Многоразовый гранатомёт с тандемным выстрелом (основной в ВС КР).' },
+  { id: 'spg9', name: 'СПГ-9М «Копьё»', stats: '800–1300 м | до 400 мм', desc: 'Станковый 73-мм гранатомёт для горных и мотострелковых подразделений.' },
+  { id: 'fagot', name: 'ПТРК «Фагот» / «Конкурс»', stats: '1000–4000 м | до 600 мм', desc: 'Переносной ракетный комплекс с наведением по проводам (ВС КР).' },
+  { id: 'kornet', name: 'ПТРК «Корнет»', stats: 'до 5500 м | 1200 мм за ДЗ', desc: 'Тяжёлый ПТРК с лазерным наведением и мощной тандемной БЧ.' },
+  { id: 'fpv', name: 'Ударный FPV-дрон', stats: '5000+ м | в крышу/МТО', desc: 'Поражает укрытые цели за обратными скатами высот и в складках рельефа.' }
+];
+
+const m2Scenarios = [
+  {
+    pills: ['Дистанция: 15 метров', 'Цель: ОБТ прошёл над окопом', 'Проекция: корма (МТО)'],
+    title: 'Ситуация 1. Ближний бой в окопе',
+    desc: 'Танк противника прорвался на передний край и прошёл над вашим окопом. РПГ повреждён. Расстояние до кормы танка — 15–18 метров. Чем поразить машину в крышу МТО?',
+    ans: 'rkg',
+    explain: 'Верно! Ручная кумулятивная граната РКГ-3ЕМ (дальность броска 15–20 м, пробитие 220 мм) стабилизируется парашютом, бьёт дном под углом 90° и гарантированно прожигает крышу МТО (40–70 мм).'
+  },
+  {
+    pills: ['Дистанция: 220 метров', 'Цель: ОБТ с динамической защитой', 'Проекция: борт в засаде'],
+    title: 'Ситуация 2. Засада на горном серпантине',
+    desc: 'Ваша боевая пара в засаде на склоне ущелья. На дистанции 220 м подставил борт танк, оснащённый блоками динамической защиты (ДЗ). Позади позиции чистое пространство 40 м.',
+    ans: 'rpg7',
+    explain: 'Верно! РПГ-7В с тандемным выстрелом ПГ-7ВР идеально подходит на 200–300 м: передний заряд снимает ДЗ, основной пробивает до 600 мм брони. Опасная зона 30 м позади трубы соблюдена!'
+  },
+  {
+    pills: ['Дистанция: 2400 метров', 'Цель: колонна БМП/танков', 'Рельеф: открытая долина'],
+    title: 'Ситуация 3. Дальние подступы',
+    desc: 'На дистанции 2,4 км по долине разворачивается рота бронетехники противника. Необходимо поразить цели ещё до выхода на рубеж огня их БМП и гранатомётов.',
+    ans: 'fagot',
+    explain: 'Верно! Переносные ПТРК «Фагот» (до 2000–2500 м) и «Конкурс» (до 4000 м), состоящие на вооружении ВС КР, предназначены именно для эшелона дальнего поражения на 1000–4000 м.'
+  },
+  {
+    pills: ['Дистанция: 4200 метров', 'Цель: современный ОБТ в лоб', 'Защита: ДЗ + 850 мм'],
+    title: 'Ситуация 4. Тяжёлый танк в лобовой проекции',
+    desc: 'Современный основной боевой танк противника остановился на высоте на дистанции 4,2 км, повернувшись лобовой бронёй с усиленной динамической защитой (эквивалент ~900 мм).',
+    ans: 'kornet',
+    explain: 'Верно! Только ПТРК «Корнет» (дальность до 5500 м, тандемная БЧ до 1200 мм за ДЗ) способен уверенно пробить лобовую броню современного ОБТ на такой дистанции.'
+  },
+  {
+    pills: ['Дистанция: 3500 метров', 'Цель: танк за обратным скатом', 'Прямая видимость: НЕТ'],
+    title: 'Ситуация 5. Цель вне прямой видимости',
+    desc: 'Разведка обнаружила танк противника, укрывшийся за скальным выступом (обратным скатом горы) в 3,5 км от переднего края. ПТРК его не видит. Какое средство выбрать?',
+    ans: 'fpv',
+    explain: 'Верно! Ударный FPV-дрон не требует прямой оптической видимости от позиции расчёта, облетает укрытие и наносит точечный кумулятивный удар в самую тонкую проекцию — крышу башни или МТО.'
+  }
+];
+
+let m2Idx = 0, m2Score = 0, m2Answered = false;
+function renderM2() {
+  m2Answered = false;
+  const sc = m2Scenarios[m2Idx];
+  document.getElementById('m2Step').textContent = m2Idx + 1;
+  document.getElementById('m2Score').textContent = m2Score;
+  document.getElementById('m2Pills').innerHTML = sc.pills.map(p => `<span class="meta-pill">${p}</span>`).join('');
+  document.getElementById('m2Title').textContent = sc.title;
+  document.getElementById('m2Desc').textContent = sc.desc;
+  document.getElementById('m2Feedback').className = 'feedback-box';
+  document.getElementById('m2Feedback').innerHTML = '';
+
+  const grid = document.getElementById('m2Weapons');
+  grid.innerHTML = m2WeaponsList.map(w => `
+    <div class="weapon-card" id="wc-${w.id}" onclick="chooseWeapon('${w.id}')">
+      <h4>${w.name}</h4>
+      <div class="w-stats">${w.stats}</div>
+      <p>${w.desc}</p>
+    </div>
+  `).join('');
+}
+
+function chooseWeapon(wid) {
+  if (m2Answered) return;
+  const sc = m2Scenarios[m2Idx];
+  const fb = document.getElementById('m2Feedback');
+  const card = document.getElementById('wc-' + wid);
+  if (wid === sc.ans) {
+    m2Answered = true;
+    m2Score++;
+    document.getElementById('m2Score').textContent = m2Score;
+    card.classList.add('correct');
+    fb.className = 'feedback-box ok';
+    fb.innerHTML = '✅ <b>' + sc.explain + '</b>';
+  } else {
+    card.classList.add('wrong');
+    fb.className = 'feedback-box err';
+    fb.innerHTML = '❌ <b>Не оптимально для этой дистанции/цели!</b> Сравните дальность и условия задачи с ТТХ выбранного средства и попробуйте другой вариант.';
+  }
+}
+
+function nextM2Scenario() {
+  m2Idx = (m2Idx + 1) % m2Scenarios.length;
+  renderM2();
+}
+function resetM2() { m2Idx = 0; m2Score = 0; renderM2(); }
+
+// ======================== MODULE 3: MOUNTAIN AMBUSH BUILDER ========================
+const ambushUnits = [
+  { id: 'mines', icon: '💣', bg: '#dc2626', name: 'Минное поле (ТМ-62М)', desc: 'Скрытая установка на дороге (остановка 1-й машины)', ideal: ['A'] },
+  { id: 'hedge', icon: '✖', bg: '#64748b', name: 'Ежи / Каменный завал', desc: 'Физическая блокировка узкого проезда ущелья', ideal: ['B'] },
+  { id: 'rpg1', icon: '🚀', bg: '#d97706', name: 'Пара РПГ-7В № 1', desc: 'Удар сверху (200 м) по головному танку', ideal: ['C', 'D'] },
+  { id: 'rpg2', icon: '🚀', bg: '#ea580c', name: 'Пара РПГ-7В № 2', desc: 'Удар с фланга (180 м) по замыкающей машине', ideal: ['D', 'C'] },
+  { id: 'pkm', icon: '🔫', bg: '#2563eb', name: 'Пулемётчик (ПКМ)', desc: 'Отсечение пехоты и огонь по триплексам в центре', ideal: ['E'] },
+  { id: 'atgm', icon: '🎯', bg: '#059669', name: 'Расчёт ПТРК «Конкурс»', desc: 'Дальний прострел ущелья с господствующей высоты', ideal: ['F'] }
+];
+
+let selectedTool = null;
+let placedSlots = { A: null, B: null, C: null, D: null, E: null, F: null };
+const defaultSlotLabels = {
+  A: 'Дорога (перед 1-м)', B: 'Узкий выход', C: 'Склон (200м, голова)',
+  D: 'Склон (180м, хвост)', E: 'Фланг центра', F: 'Высота (обзор 2,5 км)'
+};
+
+function renderAmbushPalette() {
+  const usedIds = Object.values(placedSlots);
+  document.getElementById('ambushPalette').innerHTML = ambushUnits.map(u => {
+    const isPlaced = usedIds.includes(u.id);
+    const isAct = selectedTool === u.id;
+    return `
+      <div class="unit-item ${isAct ? 'active-tool' : ''} ${isPlaced ? 'placed' : ''}" onclick="selectAmbushUnit('${u.id}')">
+        <div class="unit-icon" style="background:${u.bg};color:#fff;">${u.icon}</div>
+        <div class="unit-info">
+          <h4>${u.name} ${isPlaced ? '✓' : ''}</h4>
+          <p>${u.desc}</p>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function selectAmbushUnit(uid) {
+  selectedTool = (selectedTool === uid) ? null : uid;
+  renderAmbushPalette();
+}
+
+function clickSlot(slotKey) {
+  if (!selectedTool) {
+    // Clicking an occupied slot without tool removes it
+    if (placedSlots[slotKey]) {
+      placedSlots[slotKey] = null;
+      updateSlotVisual(slotKey);
+      renderAmbushPalette();
+    }
+    return;
+  }
+  // Remove selectedTool from any previous slot
+  for (const k in placedSlots) {
+    if (placedSlots[k] === selectedTool) {
+      placedSlots[k] = null;
+      updateSlotVisual(k);
+    }
+  }
+  placedSlots[slotKey] = selectedTool;
+  updateSlotVisual(slotKey);
+  selectedTool = null;
+  renderAmbushPalette();
+  document.getElementById('simLines').innerHTML = '';
+}
+
+function updateSlotVisual(slotKey) {
+  const g = document.getElementById('slot-' + slotKey);
+  const rect = g.querySelector('rect');
+  const lbl = document.getElementById('slotLabel-' + slotKey);
+  const uid = placedSlots[slotKey];
+  if (uid) {
+    const u = ambushUnits.find(x => x.id === uid);
+    rect.setAttribute('fill', u.bg);
+    rect.setAttribute('fill-opacity', '0.88');
+    rect.setAttribute('stroke', '#ffffff');
+    rect.setAttribute('stroke-dasharray', 'none');
+    lbl.textContent = u.icon + ' ' + u.name.split(' ')[0] + ' ' + (u.name.split(' ')[1] || '');
+    lbl.setAttribute('fill', '#ffffff');
+    lbl.setAttribute('font-weight', '700');
+  } else {
+    rect.setAttribute('fill', 'rgba(15,23,42,0.85)');
+    rect.setAttribute('fill-opacity', '1');
+    rect.setAttribute('stroke', slotKey === 'F' ? '#10b981' : (slotKey === 'A' || slotKey === 'B' ? '#f59e0b' : '#38bdf8'));
+    rect.setAttribute('stroke-dasharray', '6 4');
+    lbl.textContent = defaultSlotLabels[slotKey];
+    lbl.setAttribute('fill', '#94a3b8');
+    lbl.setAttribute('font-weight', '400');
+  }
+}
+
+function evaluateAmbush() {
+  const placedCount = Object.values(placedSlots).filter(Boolean).length;
+  const rep = document.getElementById('simReport');
+  if (placedCount === 0) {
+    rep.className = 'sim-report show';
+    rep.innerHTML = '<b style="color:#fca5a5;">⚠ Сначала расставьте элементы обороны на карте ущелья!</b>';
+    return;
+  }
+
+  let pts = 0;
+  let lines = [];
+  const check = (slot, allowed, okTxt, errTxt) => {
+    const val = placedSlots[slot];
+    if (val && allowed.includes(val)) {
+      pts++;
+      lines.push(`<div class="sim-line" style="color:#a7f3d0;">✅ <b>Точка ${slot}:</b> ${okTxt}</div>`);
+      return true;
+    } else {
+      lines.push(`<div class="sim-line" style="color:#fecaca;">❌ <b>Точка ${slot}:</b> ${errTxt}</div>`);
+      return false;
+    }
+  };
+
+  const okA = check('A', ['mines', 'hedge'], 'Дорога перекрыта перед головным танком — колонна вынуждена остановиться в «огневом мешке»!', 'Перед головной машиной нет заграждения (ТМ-62М или завала) — танки прорвутся вперёд!');
+  const okB = check('B', ['hedge', 'mines'], 'Узкий выход из ущелья заблокирован — прорыв невозможен!', 'Выход из ущелья не заблокирован инженерным заграждением (ежами/завалом) или минами.');
+  const okC = check('C', ['rpg1', 'rpg2'], 'Пара РПГ-7В на северном склоне бьёт сверху по головной машине в крышу башни (30–50 мм)!', 'На северном склоне (200 м от головы колонны) должна стоять пара РПГ-7В для поражения головной машины.');
+  const okD = check('D', ['rpg2', 'rpg1'], 'Вторая пара РПГ-7В подбивает замыкающую машину — колонна намертво заперта в ущелье!', 'На южном склоне у хвоста колонны нужна вторая пара РПГ-7В, чтобы лишить врага возможности отхода.');
+  const okE = check('E', ['pkm'], 'Пулемётчик ПКМ отсекает вражескую пехоту от танков и «ослепляет» экипажи огнём по триплексам!', 'В центре фланга нужен пулемётчик (ПКМ) для отсечения пехоты противника от бронетехники.');
+  const okF = check('F', ['atgm'], 'Расчёт ПТРК на господствующей высоте держит под контролем всю долину (до 2,5–4 км) и прикрывает заграждения!', 'Господствующую высоту с дальним обзором (Точка Е) необходимо использовать для расчёта ПТРК!');
+
+  // Draw tactical fire vectors on SVG
+  const svgLines = document.getElementById('simLines');
+  let arrows = '';
+  if (okC) arrows += '<line x1="460" y1="130" x2="450" y2="210" stroke="#f59e0b" stroke-width="3" stroke-dasharray="6 4"/>';
+  if (okD) arrows += '<line x1="176" y1="318" x2="165" y2="238" stroke="#f59e0b" stroke-width="3" stroke-dasharray="6 4"/>';
+  if (okE) arrows += '<line x1="351" y1="325" x2="305" y2="244" stroke="#38bdf8" stroke-width="3" stroke-dasharray="4 4"/>';
+  if (okF) arrows += '<line x1="740" y1="114" x2="480" y2="216" stroke="#10b981" stroke-width="3" stroke-dasharray="8 4"/>';
+  svgLines.innerHTML = arrows;
+
+  const grade = pts === 6 ? '«5» (ОТЛИЧНО — образцовая горная засада!)' :
+                pts >= 4 ? '«4» (ХОРОШО — оборона боеспособна, но есть недочёты)' :
+                pts >= 2 ? '«3» (УДОВЛЕТВОРИТЕЛЬНО — колонна может прорваться)' :
+                           '«2» (НЕУДОВЛЕТВОРИТЕЛЬНО — пересмотрите тактику)';
+  rep.className = 'sim-report show';
+  rep.innerHTML = `<div style="font-size:16px;font-weight:800;color:#fcd34d;margin-bottom:8px;">РЕЗУЛЬТАТ ПРОВЕРКИ: ${pts} / 6 — Оценка: ${grade}</div>` + lines.join('');
+}
+
+function showIdealAmbush() {
+  placedSlots = { A: 'mines', B: 'hedge', C: 'rpg1', D: 'rpg2', E: 'pkm', F: 'atgm' };
+  for (const k in placedSlots) updateSlotVisual(k);
+  selectedTool = null;
+  renderAmbushPalette();
+  evaluateAmbush();
+}
+
+function resetAmbush() {
+  placedSlots = { A: null, B: null, C: null, D: null, E: null, F: null };
+  for (const k in placedSlots) updateSlotVisual(k);
+  selectedTool = null;
+  renderAmbushPalette();
+  document.getElementById('simLines').innerHTML = '';
+  document.getElementById('simReport').className = 'sim-report';
+}
+
+// ======================== MODULE 4: BLITZ QUIZ ========================
+const quizData = [
+  {
+    q: '1. Какова глубина опасной зоны истечения пороховых газов позади трубы РПГ-7В при выстреле?',
+    opts: ['До 5 метров', 'До 10 метров', 'До 30 метров (в секторе 90°)', 'Опасной зоны нет'],
+    ans: 2,
+    exp: 'Позади РПГ-7В образуется смертельно опасная зона струи раскалённых газов глубиной до 30 м в секторе 90°!'
+  },
+  {
+    q: '2. Зачем в выстреле ПГ-7ВР и ПТРК «Корнет» используется тандемная кумулятивная боевая часть?',
+    opts: ['Для увеличения дальности полёта в 2 раза', 'Передний заряд подрывает блок ДЗ, а основной пробивает броню', 'Чтобы поражать сразу два танка', 'Для уменьшения отдачи гранатомёта'],
+    ans: 1,
+    exp: 'Лидирующий заряд вызывает срабатывание динамической защиты (ДЗ), расчищая путь основной кумулятивной струе.'
+  },
+  {
+    q: '3. Какие две машины колонны подбиваются первыми в противотанковой засаде в горном ущелье КР?',
+    opts: ['Две средние машины', 'Только самую последнюю', 'Головную (1-ю) и замыкающую (последнюю)', 'Любую машину по выбору'],
+    ans: 2,
+    exp: 'Подбивая 1-ю и последнюю машины в узком ущелье, мы запираем всю остальную колонну в «огневом мешке».'
+  },
+  {
+    q: '4. Какова первоочередная задача автоматчиков и пулемётчиков отделения при атаке танков?',
+    opts: ['Стрелять в лобовую броню танка', 'Отсечь огнём вражескую пехоту от танков и бить по триплексам', 'Отойти в тыл и ждать артиллерию', 'Бросать обычные осколочные гранаты в лоб'],
+    ans: 1,
+    exp: 'Танк без прикрытия пехоты «слеп» на ближней дистанции и становится лёгкой целью для гранатомётчиков.'
+  },
+  {
+    q: '5. Почему солдат, наступивший на противотанковую мину ТМ-62М, не подрывается на ней?',
+    opts: ['Она срабатывает только на металл', 'Усилие срабатывания взрывателя 150–550 кг — больше веса человека', 'Она управляется только по радио', 'Она срабатывает только ночью'],
+    ans: 1,
+    exp: 'Взрыватель ТМ-62М настроен на давление 150–550 кг — вес человека недостаточен, но гусеница танка вызывает мгновенный подрыв.'
+  },
+  {
+    q: '6. Закончите золотое правило инженерной подготовки: «Заграждение, не прикрытое огнём и наблюдением, ...»',
+    opts: ['...работает автоматически 24 часа', '...является главным рубежом обороны', '...не является заграждением', '...заменяет расчёт ПТРК'],
+    ans: 2,
+    exp: 'Без огневого прикрытия сапёры противника быстро разминируют проход или засыплют противотанковый ров.'
+  }
+];
+
+let qIdx = 0, qScore = 0, qLocked = false;
+function renderQuiz() {
+  qLocked = false;
+  const bar = document.getElementById('quizBar');
+  const body = document.getElementById('quizBody');
+  bar.style.width = ((qIdx / quizData.length) * 100) + '%';
+
+  if (qIdx >= quizData.length) {
+    bar.style.width = '100%';
+    const grade = qScore === 6 ? '5 (Отлично!)' : qScore >= 5 ? '5− / 4 (Очень хорошо!)' : qScore >= 4 ? '4 (Хорошо)' : qScore >= 3 ? '3 (Удовлетворительно)' : '2 (Нужно повторить материал)';
+    body.innerHTML = `
+      <div style="text-align:center;padding:24px 10px;">
+        <div style="font-size:48px;margin-bottom:10px;">🏆</div>
+        <h3 style="font-size:24px;color:#fff;margin-bottom:8px;">БЛИЦ-КОНТРОЛЬ ЗАВЕРШЁН!</h3>
+        <p style="font-size:18px;color:#fcd34d;font-weight:800;margin-bottom:16px;">Правильных ответов: ${qScore} из ${quizData.length} • Рекомендуемая оценка: ${grade}</p>
+        <button class="btn btn-green" onclick="resetQuiz()">Пройти ещё раз (другой командой)</button>
+      </div>
+    `;
+    return;
+  }
+
+  const item = quizData[qIdx];
+  body.innerHTML = `
+    <div style="font-size:12.5px;color:#94a3b8;font-weight:700;margin-bottom:8px;">ВОПРОС ${qIdx + 1} ИЗ ${quizData.length}  •  ВЕРНО: ${qScore}</div>
+    <div class="quiz-q">${item.q}</div>
+    <div class="quiz-opts">
+      ${item.opts.map((o, i) => `<button class="quiz-opt" id="qo-${i}" onclick="answerQuiz(${i})">${o}</button>`).join('')}
+    </div>
+    <div id="quizExp" class="feedback-box"></div>
+    <div style="margin-top:14px;text-align:right;">
+      <button id="btnNextQ" class="btn btn-primary" style="display:none;" onclick="nextQuizQ()">Следующий вопрос →</button>
+    </div>
+  `;
+}
+
+function answerQuiz(choice) {
+  if (qLocked) return;
+  qLocked = true;
+  const item = quizData[qIdx];
+  const exp = document.getElementById('quizExp');
+  document.querySelectorAll('.quiz-opt').forEach(b => b.disabled = true);
+  document.getElementById('qo-' + item.ans).classList.add('is-correct');
+  if (choice === item.ans) {
+    qScore++;
+    exp.className = 'feedback-box ok';
+    exp.innerHTML = '✅ <b>Верно!</b> ' + item.exp;
+  } else {
+    document.getElementById('qo-' + choice).classList.add('is-wrong');
+    exp.className = 'feedback-box err';
+    exp.innerHTML = '❌ <b>Ошибка!</b> ' + item.exp;
+  }
+  document.getElementById('btnNextQ').style.display = 'inline-flex';
+}
+function nextQuizQ() { qIdx++; renderQuiz(); }
+function resetQuiz() { qIdx = 0; qScore = 0; renderQuiz(); }
+
+// ======================== LIVE MARKER / DRAWING OVERLAY ========================
+const canvas = document.getElementById('drawCanvas');
+const ctx = canvas.getContext('2d');
+let drawMode = false, isDrawing = false, drawColor = '#ef4444';
+
+function resizeCanvas() {
+  const img = canvas.toDataURL();
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const i = new Image();
+  i.onload = () => ctx.drawImage(i, 0, 0);
+  i.src = img;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function toggleDraw() {
+  drawMode = !drawMode;
+  canvas.classList.toggle('drawing-active', drawMode);
+  document.getElementById('drawToolbar').classList.toggle('show', drawMode);
+  document.getElementById('btnDraw').classList.toggle('btn-active', drawMode);
+}
+function setDrawColor(col, el) {
+  drawColor = col;
+  document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+  el.classList.add('active');
+}
+function clearCanvas() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+
+function getPos(e) {
+  const t = e.touches ? e.touches[0] : e;
+  return { x: t.clientX, y: t.clientY };
+}
+canvas.addEventListener('mousedown', e => { if (!drawMode) return; isDrawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+canvas.addEventListener('mousemove', e => {
+  if (!isDrawing) return;
+  const p = getPos(e);
+  ctx.strokeStyle = drawColor; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.lineTo(p.x, p.y); ctx.stroke();
+});
+window.addEventListener('mouseup', () => { isDrawing = false; });
+
+canvas.addEventListener('touchstart', e => { if (!drawMode) return; e.preventDefault(); isDrawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }, { passive: false });
+canvas.addEventListener('touchmove', e => {
+  if (!isDrawing) return; e.preventDefault();
+  const p = getPos(e);
+  ctx.strokeStyle = drawColor; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.lineTo(p.x, p.y); ctx.stroke();
+}, { passive: false });
+window.addEventListener('touchend', () => { isDrawing = false; });
+
+// ======================== INITIALIZE ALL MODULES ========================
+renderTimer();
+selectTankZone('roof');
+renderM2();
+renderAmbushPalette();
+renderQuiz();
+</script>
+</body>
+</html>
